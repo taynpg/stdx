@@ -26,6 +26,7 @@ set(STDX_HEADERS
     include/stdx/error.h
     include/stdx/platform.h
     include/stdx/process.h
+    include/stdx/string.h
 )
 set(STDX_SOURCES
     ${STDX_HEADERS}
@@ -34,6 +35,7 @@ set(STDX_SOURCES
     src/encoding.cpp
     src/error.cpp
     src/process.cpp
+    src/string.cpp
     src/win_error.hpp
 )
 
@@ -57,6 +59,14 @@ if(STDX_BUILD_TESTS)
         target_compile_options(test_units PRIVATE -UNDEBUG)
     endif()
     add_test(NAME test_units COMMAND test_units)
+
+    add_executable(test_string tests/test_string.cpp)
+    target_link_libraries(test_string PRIVATE stdx)
+    if(NOT MSVC)
+        # Release 下默认定义 NDEBUG 会关掉 assert，这里手动取消
+        target_compile_options(test_string PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME test_string COMMAND test_string)
 
     add_executable(echo_helper tests/echo_helper.cpp)
     add_executable(test_cmdexecute tests/test_cmdexecute.cpp)

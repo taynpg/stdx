@@ -11,6 +11,7 @@
 | `stdx/buffer.h` | 线程安全字节缓冲区：收数据（`append`）、找帧（`find`）、取帧（`take`） |
 | `stdx/process.h` | 子进程执行：捕获输出 / 直通 / 按行流式转发（系统 API 实现） |
 | `stdx/error.h` | 统一错误状态：`get_error()` / `clear_error()`（UTF-8，thread_local） |
+| `stdx/string.h` | 常用字符串操作：split / join / trim / 大小写 / 替换 / UTF-8 码点切片 |
 | `stdx/platform.h` | 平台宏（`STDX_OS_WINDOWS` / `STDX_OS_MACOS` / `STDX_OS_POSIX`） |
 
 统一命名空间 `stdx::*`，函数 snake_case。
@@ -80,6 +81,24 @@ buf.append(data, size);                  // 接收网络/管道数据
 std::size_t pos = buf.find("\r\n\r\n");  // 找帧边界，未找到为 std::string::npos
 std::string frame = buf.take(pos);       // 取出并移除
 ```
+
+### 字符串操作
+
+统一在 `stdx::str` 命名空间，输入/输出为 UTF-8，大小写与空白处理仅作用于 ASCII 字节（不破坏 UTF-8 中文）；按码点处理用 `utf8_*` 系列。
+
+```cpp
+#include <stdx/string.h>
+
+stdx::str::to_upper("Hello 世界");          // "HELLO 世界"
+stdx::str::trim("  a,b  ");                 // "a,b"
+stdx::str::split("a,b,,c", ',', false);     // {"a", "b", "c"}
+stdx::str::join({"a", "b"}, "::");          // "a::b"
+stdx::str::replace("a-b-c", "-", "+");      // "a+b+c"
+stdx::str::utf8_substr("a你😀b", 1, 2);     // "你😀"（按码点，不切碎 UTF-8）
+stdx::str::utf8_reverse("a你😀b");          // "b😀你a"
+```
+
+参数非法（如空分隔符）时写入 `stdx::get_error()`，成功时自动清空。
 
 ## 构建
 

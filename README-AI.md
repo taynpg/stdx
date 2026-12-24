@@ -21,6 +21,7 @@ include/stdx/  # 公开头文件（含详细注释 = 完整 API 文档，AI 请�
   encoding.h   # UTF-8 / 本地 ANSI 互转、is_utf8 探测
   buffer.h     # 线程安全字节缓冲区：append / find / take（切帧）
   process.h    # 子进程执行：capture / run / run_streaming
+  string.h     # 常用字符串操作（stdx::str）：split / join / trim / 大小写 / UTF-8 码点操作
 src/           # 实现文件（AI 无需阅读，除非排查 bug）
 tests/         # 用法示例与单元测试，可作为调用参考
 ```
