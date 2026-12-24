@@ -120,11 +120,11 @@ stdx_embed_resource_directory(my_app "${CMAKE_CURRENT_SOURCE_DIR}/assets")
 #include <stdx/iner.h>
 #include <stdx_iner_resources.h>   // 构建期自动生成，默认文件名
 
-if (auto r = stdx::iner::Read("images/logo.png")) {
+if (auto r = stdx::iner::read("images/logo.png")) {
     // r->data / r->size / r->bytes() / r->as_string_view()
 }
 // 直接符号：stdx::iner::embedded::images_logo_png、images_logo_png_size
-// 其他接口：stdx::iner::Exists(path)、stdx::iner::List()
+// 其他接口：stdx::iner::exists(path)、stdx::iner::list()
 ```
 
 - 路径查找：`/` 与 `\` 等价，精确匹配失败时回退到大小写不敏感匹配

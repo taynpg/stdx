@@ -6,18 +6,18 @@
 //     #include <stdx/iner.h>
 //     #include <stdx_iner_resources.h>   // 构建期自动生成
 //
-//     if (auto r = stdx::iner::Read("images/logo.png")) {
+//     if (auto r = stdx::iner::read("images/logo.png")) {
 //         fwrite(r->bytes(), 1, r->size, stdout);
 //     }
-//     stdx::iner::Exists("config/app.json");
-//     for (auto& p : stdx::iner::List()) { ... }
+//     stdx::iner::exists("config/app.json");
+//     for (auto& p : stdx::iner::list()) { ... }
 //
 // 生成的头文件还声明固定符号（零查找开销）：
 //     stdx::iner::embedded::images_logo_png        // const unsigned char[]
 //     stdx::iner::embedded::images_logo_png_size   // const unsigned long long
 //
 // 注意：注册表位于最终可执行模块内。资源嵌入某个 exe / 共享库时，
-// 需在同一模块内调用 stdx::iner::Read 查找。
+// 需在同一模块内调用 stdx::iner::read 查找。
 //
 // SPDX-License-Identifier: MIT
 #ifndef STDX_INER_H
@@ -60,22 +60,22 @@ struct Entry {
 
 // inline 函数内的函数局部静态：header-only 实现在每个可执行模块内共享
 // 唯一注册表，避免静态初始化顺序问题。
-inline std::mutex& RegistryMutex() {
+inline std::mutex& registry_mutex() {
     static std::mutex mutex;
     return mutex;
 }
 
-inline std::unordered_map<std::string, Entry>& ExactTable() {
+inline std::unordered_map<std::string, Entry>& exact_table() {
     static std::unordered_map<std::string, Entry> table;
     return table;
 }
 
-inline std::unordered_map<std::string, std::string>& LowerTable() {
+inline std::unordered_map<std::string, std::string>& lower_table() {
     static std::unordered_map<std::string, std::string> table;
     return table;
 }
 
-inline std::string Normalize(std::string_view path) {
+inline std::string normalize(std::string_view path) {
     // 所有平台均接受反斜杠并视作 '/'，折叠重复斜杠、去掉首尾斜杠。
     std::string collapsed;
     collapsed.reserve(path.size());
@@ -100,15 +100,15 @@ inline std::string Normalize(std::string_view path) {
     return collapsed;
 }
 
-inline const Entry* LookupLocked(std::string_view path) {
-    const std::string normalized = Normalize(path);
-    auto& exact = ExactTable();
+inline const Entry* lookup_locked(std::string_view path) {
+    const std::string normalized = normalize(path);
+    auto& exact = exact_table();
     auto it = exact.find(normalized);
     if (it != exact.end()) {
         return &it->second;
     }
     // 精确匹配失败时回退到 ASCII 大小写不敏感匹配，兼容大小写不敏感文件系统。
-    auto& lower = LowerTable();
+    auto& lower = lower_table();
     auto lower_it = lower.find(stdx::str::to_lower(normalized));
     if (lower_it != lower.end()) {
         auto exact_it = exact.find(lower_it->second);
@@ -120,47 +120,42 @@ inline const Entry* LookupLocked(std::string_view path) {
 }
 
 // 由生成的 translation unit 在静态初始化期间调用，非公开 API。
-inline void RegisterResource(const char* path,
-                             const std::byte* data,
-                             std::size_t size) {
+inline void register_resource(const char* path,
+                              const std::byte* data,
+                              std::size_t size) {
     if (path == nullptr) {
         return;
     }
-    std::lock_guard<std::mutex> lock(RegistryMutex());
-    std::string normalized = Normalize(path);
-    ExactTable()[normalized] = Entry{data, size, normalized};
-    LowerTable()[stdx::str::to_lower(normalized)] = normalized;
+    std::lock_guard<std::mutex> lock(registry_mutex());
+    std::string normalized = normalize(path);
+    exact_table()[normalized] = Entry{data, size, normalized};
+    lower_table()[stdx::str::to_lower(normalized)] = normalized;
 }
 
 }   // namespace detail
 
 // 按虚拟路径查找资源（如 "images/logo.png"）；不存在返回 std::nullopt。
-inline std::optional<Resource> Read(std::string_view path) {
-    std::lock_guard<std::mutex> lock(detail::RegistryMutex());
-    const detail::Entry* entry = detail::LookupLocked(path);
+inline std::optional<Resource> read(std::string_view path) {
+    std::lock_guard<std::mutex> lock(detail::registry_mutex());
+    const detail::Entry* entry = detail::lookup_locked(path);
     if (entry == nullptr) {
         return std::nullopt;
     }
     return Resource{entry->data, entry->size, entry->path.c_str()};
 }
 
-// Read 的显式别名。
-inline std::optional<Resource> ReadIner(std::string_view path) {
-    return Read(path);
-}
-
 // 是否存在指定虚拟路径的资源。
-inline bool Exists(std::string_view path) {
-    std::lock_guard<std::mutex> lock(detail::RegistryMutex());
-    return detail::LookupLocked(path) != nullptr;
+inline bool exists(std::string_view path) {
+    std::lock_guard<std::mutex> lock(detail::registry_mutex());
+    return detail::lookup_locked(path) != nullptr;
 }
 
 // 列出全部虚拟路径（升序）。
-inline std::vector<std::string> List() {
-    std::lock_guard<std::mutex> lock(detail::RegistryMutex());
+inline std::vector<std::string> list() {
+    std::lock_guard<std::mutex> lock(detail::registry_mutex());
     std::vector<std::string> paths;
-    paths.reserve(detail::ExactTable().size());
-    for (const auto& kv : detail::ExactTable()) {
+    paths.reserve(detail::exact_table().size());
+    for (const auto& kv : detail::exact_table()) {
         paths.push_back(kv.first);
     }
     std::sort(paths.begin(), paths.end());

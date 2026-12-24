@@ -42,4 +42,4 @@ target_link_libraries(your_target PRIVATE stdx)
 1. `encoding::to_ansi/to_utf8` 失败返回空串，与「输入为空」无法区分，需用 `get_error()` 区分。
 2. `process::capture` 的 `output` 是 stdout+stderr 顺序拼接，不保证真实交错时序。
 3. 失败原因统一经 `stdx::get_error()`（或各模块 `get_error()`）获取，库不向 stdout/stderr 打日志污染输出。
-4. `stdx::iner` 的资源注册表按可执行模块隔离；资源必须与 `stdx::iner::Read` 位于同一 exe/共享库。
+4. `stdx::iner` 的资源注册表按可执行模块隔离；资源必须与 `stdx::iner::read` 位于同一 exe/共享库。

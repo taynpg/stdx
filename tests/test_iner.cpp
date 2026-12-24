@@ -25,12 +25,12 @@ int g_failures = 0;
 int main()
 {
     // PREFIX 生效
-    auto text = stdx::iner::Read("data/hello.txt");
+    auto text = stdx::iner::read("data/hello.txt");
     CHECK(text.has_value());
     CHECK(text->as_string_view() == "Hello, Iner!\n");
 
     // 二进制内容（含 NUL 字节）精确保真
-    auto bin = stdx::iner::Read("data/blob/zero.bin");
+    auto bin = stdx::iner::read("data/blob/zero.bin");
     CHECK(bin.has_value());
     CHECK(bin->size == 16);
     bool all_zero = true;
@@ -41,20 +41,17 @@ int main()
     }
     CHECK(all_zero);
 
-    // ReadIner 是 Read 的别名
-    CHECK(stdx::iner::ReadIner("data/hello.txt")->size == text->size);
-
     // 反斜杠归一化与大小写不敏感回退
-    CHECK(stdx::iner::Read("DATA/HELLO.TXT").has_value());
-    CHECK(stdx::iner::Read("data\\blob\\zero.bin").has_value());
+    CHECK(stdx::iner::read("DATA/HELLO.TXT").has_value());
+    CHECK(stdx::iner::read("data\\blob\\zero.bin").has_value());
 
     // 存在性判断
-    CHECK(stdx::iner::Exists("data/hello.txt"));
-    CHECK(!stdx::iner::Exists("data/missing.txt"));
-    CHECK(!stdx::iner::Read("nope").has_value());
+    CHECK(stdx::iner::exists("data/hello.txt"));
+    CHECK(!stdx::iner::exists("data/missing.txt"));
+    CHECK(!stdx::iner::read("nope").has_value());
 
     // 枚举
-    const auto paths = stdx::iner::List();
+    const auto paths = stdx::iner::list();
     CHECK(paths.size() == 2);
     CHECK(paths[0] == "data/blob/zero.bin");
     CHECK(paths[1] == "data/hello.txt");

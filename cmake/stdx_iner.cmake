@@ -7,7 +7,7 @@
 #     # 方式 A：显式列举（相对路径基于 CMAKE_CURRENT_SOURCE_DIR）
 #     stdx_embed_resources(my_app
 #         RESOURCES
-#             images/logo.png          # -> stdx::iner::Read("images/logo.png")
+#             images/logo.png          # -> stdx::iner::read("images/logo.png")
 #             config/app.json)
 #
 #     # 方式 B：递归嵌入整个目录，保留内部目录结构
@@ -168,7 +168,7 @@ function(_stdx_iner_generate_files)
             "const unsigned long long ${symbol}_size = ${byte_count}ULL;\n\n")
 
         string(APPEND registration
-            "        ::stdx::iner::detail::RegisterResource(\n"
+            "        ::stdx::iner::detail::register_resource(\n"
             "            \"${escaped_path}\",\n"
             "            reinterpret_cast<const ::std::byte*>(::stdx::iner::embedded::${symbol}),\n"
             "            static_cast<::std::size_t>(::stdx::iner::embedded::${symbol}_size));\n")
