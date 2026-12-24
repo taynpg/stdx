@@ -22,6 +22,9 @@ include/stdx/  # 公开头文件（含详细注释 = 完整 API 文档，AI 请�
   buffer.h     # 线程安全字节缓冲区：append / find / take（切帧）
   process.h    # 子进程执行：capture / run / run_streaming
   string.h     # 常用字符串操作（stdx::str）：split / join / trim / 大小写 / UTF-8 码点操作
+  iner.h       # 二进制资源嵌入运行时（stdx::iner），配合 cmake/stdx_iner.cmake
+cmake/
+  stdx_iner.cmake  # 资源嵌入代码生成器：stdx_embed_resources / stdx_embed_resource_directory
 src/           # 实现文件（AI 无需阅读，除非排查 bug）
 tests/         # 用法示例与单元测试，可作为调用参考
 ```
@@ -39,3 +42,4 @@ target_link_libraries(your_target PRIVATE stdx)
 1. `encoding::to_ansi/to_utf8` 失败返回空串，与「输入为空」无法区分，需用 `get_error()` 区分。
 2. `process::capture` 的 `output` 是 stdout+stderr 顺序拼接，不保证真实交错时序。
 3. 失败原因统一经 `stdx::get_error()`（或各模块 `get_error()`）获取，库不向 stdout/stderr 打日志污染输出。
+4. `stdx::iner` 的资源注册表按可执行模块隔离；资源必须与 `stdx::iner::Read` 位于同一 exe/共享库。

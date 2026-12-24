@@ -24,6 +24,7 @@ set(STDX_HEADERS
     include/stdx/console.h
     include/stdx/encoding.h
     include/stdx/error.h
+    include/stdx/iner.h
     include/stdx/platform.h
     include/stdx/process.h
     include/stdx/string.h
@@ -49,6 +50,9 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU" AND WIN32)
     target_link_libraries(stdx PUBLIC -static-libstdc++)
 endif()
 
+# 二进制资源嵌入（header-only 运行时 + CMake 代码生成器）
+include("${CMAKE_CURRENT_LIST_DIR}/cmake/stdx_iner.cmake")
+
 if(STDX_BUILD_TESTS)
     enable_testing()
 
@@ -67,6 +71,14 @@ if(STDX_BUILD_TESTS)
         target_compile_options(test_string PRIVATE -UNDEBUG)
     endif()
     add_test(NAME test_string COMMAND test_string)
+
+    add_executable(test_iner tests/test_iner.cpp)
+    stdx_embed_resources(test_iner
+        BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/tests"
+        RESOURCES
+            data/hello.txt
+            data/blob/zero.bin)
+    add_test(NAME test_iner COMMAND test_iner)
 
     add_executable(echo_helper tests/echo_helper.cpp)
     add_executable(test_cmdexecute tests/test_cmdexecute.cpp)

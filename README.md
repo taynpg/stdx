@@ -12,6 +12,7 @@
 | `stdx/process.h` | 子进程执行：捕获输出 / 直通 / 按行流式转发（系统 API 实现） |
 | `stdx/error.h` | 统一错误状态：`get_error()` / `clear_error()`（UTF-8，thread_local） |
 | `stdx/string.h` | 常用字符串操作：split / join / trim / 大小写 / 替换 / UTF-8 码点切片 |
+| `stdx/iner.h` | 二进制资源嵌入运行时（配合 `cmake/stdx_iner.cmake`，把图片/配置等编译进程序） |
 | `stdx/platform.h` | 平台宏（`STDX_OS_WINDOWS` / `STDX_OS_MACOS` / `STDX_OS_POSIX`） |
 
 统一命名空间 `stdx::*`，函数 snake_case。
@@ -92,13 +93,44 @@ std::string frame = buf.take(pos);       // 取出并移除
 stdx::str::to_upper("Hello 世界");          // "HELLO 世界"
 stdx::str::trim("  a,b  ");                 // "a,b"
 stdx::str::split("a,b,,c", ',', false);     // {"a", "b", "c"}
-stdx::str::join({"a", "b"}, "::");          // "a::b"
+stdx::str::join(std::vector<std::string>{"a", "b"}, "::");  // "a::b"
 stdx::str::replace("a-b-c", "-", "+");      // "a+b+c"
 stdx::str::utf8_substr("a你😀b", 1, 2);     // "你😀"（按码点，不切碎 UTF-8）
 stdx::str::utf8_reverse("a你😀b");          // "b😀你a"
 ```
 
 参数非法（如空分隔符）时写入 `stdx::get_error()`，成功时自动清空。
+
+### 嵌入二进制资源（`stdx::iner`）
+
+构建期用纯 CMake 生成器把任意文件编成 C++ 字节数组，运行时按虚拟路径读取（或直接用生成的符号，零查找开销）。
+
+```cmake
+# add_subdirectory(stdx) 已自动包含；也可单独 include 以下文件
+include("${CMAKE_CURRENT_SOURCE_DIR}/stdx/cmake/stdx_iner.cmake")
+
+add_executable(my_app src/main.cpp)
+# 方式 A：递归嵌入整个目录（保留相对目录结构）
+stdx_embed_resource_directory(my_app "${CMAKE_CURRENT_SOURCE_DIR}/assets")
+# 方式 B：显式列举（BASE_DIR 默认 CMAKE_CURRENT_SOURCE_DIR）
+# stdx_embed_resources(my_app RESOURCES assets/images/logo.png assets/config/app.json)
+```
+
+```cpp
+#include <stdx/iner.h>
+#include <stdx_iner_resources.h>   // 构建期自动生成，默认文件名
+
+if (auto r = stdx::iner::Read("images/logo.png")) {
+    // r->data / r->size / r->bytes() / r->as_string_view()
+}
+// 直接符号：stdx::iner::embedded::images_logo_png、images_logo_png_size
+// 其他接口：stdx::iner::Exists(path)、stdx::iner::List()
+```
+
+- 路径查找：`/` 与 `\` 等价，精确匹配失败时回退到大小写不敏感匹配
+- `PREFIX <prefix>` 给虚拟路径加前缀；`OUTPUT_NAME <name>` 区分多组资源（默认 `stdx_iner_resources`）
+- 注册表按**可执行模块隔离**：资源嵌入哪个 exe / 共享库，就在同一模块内查找
+- 空资源占 1 字节占位，但 `size` 仍为 0；生成文件位于构建目录 `stdx_iner_generated/`，勿手改
 
 ## 构建
 
