@@ -1,0 +1,3 @@
+# 测试资源按字节精确比对，固定换行符并禁止二进制文件被转换
+tests/data/hello.txt text eol=lf
+tests/data/blob/zero.bin binary
