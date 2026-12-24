@@ -1,2 +1,92 @@
 # stdx
-一些常用辅助功能，无三方依赖。
+
+常用 C++17 功能库。模块化、UTF-8 优先、**零第三方依赖**（仅标准库 + 系统 API），Windows / Linux / macOS 可用。
+
+## 模块
+
+| 头文件 | 内容 |
+|---|---|
+| `stdx/console.h` | 终端输出：Windows 控制台 UTF-8 适配（接管 `std::cout/cerr/clog`）、ANSI 转义支持、UTF-8 locale |
+| `stdx/encoding.h` | UTF-8 / 本地 ANSI（Windows 即 GBK 等代码页）互转、`is_utf8` 探测 |
+| `stdx/buffer.h` | 线程安全字节缓冲区：收数据（`append`）、找帧（`find`）、取帧（`take`） |
+| `stdx/process.h` | 子进程执行：捕获输出 / 直通 / 按行流式转发（系统 API 实现） |
+| `stdx/error.h` | 统一错误状态：`get_error()` / `clear_error()`（UTF-8，thread_local） |
+| `stdx/platform.h` | 平台宏（`STDX_OS_WINDOWS` / `STDX_OS_MACOS` / `STDX_OS_POSIX`） |
+
+统一命名空间 `stdx::*`，函数 snake_case。
+
+## 用法
+
+### 终端 UTF-8 输出
+
+Windows 控制台按本地代码页解释字节，直接写 UTF-8 会乱码。`init()` 把标准流
+换成 UTF-8 适配的 streambuf：连着控制台时转宽字符写 `WriteConsoleW`；被重定向
+到文件/管道时原样转发，一个字节不改。
+
+```cpp
+#include <stdx/console.h>
+
+int main() {
+    stdx::console::init();              // 幂等；非 Windows 平台为空操作
+    stdx::console::write("你好，世界\n");
+    stdx::console::write_error("错误信息走 stderr\n");
+}
+```
+
+`printf` 系不受接管，配合 `stdx::console::use_utf8_locale()` 使用（Win10 1803+）。
+
+### 编码转换
+
+```cpp
+#include <stdx/encoding.h>
+
+stdx::encoding::is_utf8(text);        // 合法性探测（校验超长/代理区/越界）
+stdx::encoding::to_ansi(utf8);        // UTF-8 -> ANSI，失败返回空串
+stdx::encoding::to_utf8(ansi);        // ANSI -> UTF-8
+stdx::encoding::auto_to_utf8(text);   // 已是合法 UTF-8 则原样，否则按 ANSI 转
+```
+
+非 Windows 平台本地编码即 UTF-8，转换原样返回。
+
+### 子进程
+
+```cpp
+#include <stdx/process.h>
+
+// 捕获输出（stdout + stderr 顺序拼接），自动转 UTF-8
+stdx::process::Result r = stdx::process::capture("git", {"status"});
+if (r.exit_code == 0) { /* r.output */ }
+
+// 直通：子进程输出直接走当前控制台
+stdx::process::run("cmake", {"--version"});
+
+// 按行实时转发到当前 stdout/stderr（适合编译器等长输出命令）
+stdx::process::run_streaming("cmake", {"--build", "build"});
+
+// 可选参数：工作目录、追加环境变量、追加 PATH
+stdx::process::capture("cmd", {"/c", "echo hi"}, ".",
+                       {{"MY_VAR", "1"}}, {"C:/tools"});
+```
+
+失败（无法启动等）时 `exit_code` 为 -1，原因可用 `stdx::get_error()`（或各模块的 `get_error()`）读取，UTF-8、thread_local，成功时自动清空。
+
+### 线程安全缓冲区
+
+```cpp
+#include <stdx/buffer.h>
+
+stdx::Buffer buf;
+buf.append(data, size);                  // 接收网络/管道数据
+std::size_t pos = buf.find("\r\n\r\n");  // 找帧边界，未找到为 std::string::npos
+std::string frame = buf.take(pos);       // 取出并移除
+```
+
+## 构建
+
+```bash
+cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
+
+需要 C++17 编译器与 CMake 3.16+；POSIX 下自动链接 `Threads::Threads`，Windows 下 clang/GCC 额外链接 `-static-libstdc++`。无需任何第三方库。

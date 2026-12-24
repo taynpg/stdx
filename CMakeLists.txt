@@ -1,0 +1,66 @@
+cmake_minimum_required(VERSION 3.16)
+project(stdx LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+option(STDX_DEVELOP_CONFIG "use develop config" OFF)
+option(STDX_BUILD_TESTS "build stdx tests" ON)
+
+if(STDX_DEVELOP_CONFIG)
+    message("-- stdx use develop config")
+    if(MSVC)
+        add_compile_options(/utf-8)
+        add_definitions(-D_WIN32_WINNT=0x0601)
+    endif()
+    set(CMAKE_DEBUG_POSTFIX "d")
+    set(LIBRARY_OUTPUT_PATH ${CMAKE_BINARY_DIR}/lib/${CMAKE_BUILD_TYPE})
+    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin/${CMAKE_BUILD_TYPE}/)
+endif()
+
+set(STDX_HEADERS
+    include/stdx/buffer.h
+    include/stdx/console.h
+    include/stdx/encoding.h
+    include/stdx/error.h
+    include/stdx/platform.h
+    include/stdx/process.h
+)
+set(STDX_SOURCES
+    ${STDX_HEADERS}
+    src/buffer.cpp
+    src/console.cpp
+    src/encoding.cpp
+    src/error.cpp
+    src/process.cpp
+    src/win_error.hpp
+)
+
+find_package(Threads REQUIRED)
+add_library(stdx STATIC ${STDX_SOURCES})
+target_compile_features(stdx PUBLIC cxx_std_17)
+target_include_directories(stdx PUBLIC ${CMAKE_CURRENT_LIST_DIR}/include)
+target_link_libraries(stdx PUBLIC Threads::Threads)
+
+if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU" AND WIN32)
+    target_link_libraries(stdx PUBLIC -static-libstdc++)
+endif()
+
+if(STDX_BUILD_TESTS)
+    enable_testing()
+
+    add_executable(test_units tests/test_units.cpp)
+    target_link_libraries(test_units PRIVATE stdx)
+    if(NOT MSVC)
+        # Release 下默认定义 NDEBUG 会关掉 assert，这里手动取消
+        target_compile_options(test_units PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME test_units COMMAND test_units)
+
+    add_executable(echo_helper tests/echo_helper.cpp)
+    add_executable(test_cmdexecute tests/test_cmdexecute.cpp)
+    target_link_libraries(test_cmdexecute PRIVATE stdx)
+    add_test(NAME test_cmdexecute_content COMMAND test_cmdexecute content)
+    add_test(NAME test_cmdexecute_direct COMMAND test_cmdexecute direct)
+endif()
