@@ -18,6 +18,9 @@
 #  ifndef WIN32_LEAN_AND_MEAN
 #  define WIN32_LEAN_AND_MEAN
 #  endif
+#  ifndef NOMINMAX
+#  define NOMINMAX
+#  endif
 #  include <windows.h>
 #else
 #  include "pwd.h"
@@ -106,7 +109,7 @@ std::string wide_to_utf8(const std::wstring& wide)
     if (wide.empty()) {
         return {};
     }
-    if (wide.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
+    if (wide.size() > static_cast<std::size_t>((std::numeric_limits<int>::max)())) {
         detail::set_error("Windows 路径过长，无法转换为 UTF-8");
         return {};
     }

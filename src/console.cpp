@@ -16,6 +16,9 @@
 #  ifndef WIN32_LEAN_AND_MEAN
 #  define WIN32_LEAN_AND_MEAN
 #  endif
+#  ifndef NOMINMAX
+#  define NOMINMAX
+#  endif
 #  include <windows.h>
 #else
 #  include <unistd.h>
@@ -53,7 +56,7 @@ bool write_console(HANDLE handle, std::wstring_view text)
     constexpr std::size_t kChunk = 4096;
     std::size_t offset = 0;
     while (offset < text.size()) {
-        std::size_t count = std::min(kChunk, text.size() - offset);
+        std::size_t count = (std::min)(kChunk, text.size() - offset);
         if (offset + count < text.size() && is_high_surrogate(text[offset + count - 1])) {
             --count;
         }
@@ -75,7 +78,7 @@ bool write_utf8(HANDLE handle, std::string_view text, bool& last_cr)
     if (text.empty()) {
         return true;
     }
-    if (text.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
+    if (text.size() > static_cast<std::size_t>((std::numeric_limits<int>::max)())) {
         detail::set_error("输出文本过长，无法转换为 UTF-16");
         return false;
     }

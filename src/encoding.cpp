@@ -9,6 +9,9 @@
 #  ifndef WIN32_LEAN_AND_MEAN
 #  define WIN32_LEAN_AND_MEAN
 #  endif
+#  ifndef NOMINMAX
+#  define NOMINMAX
+#  endif
 #  include <windows.h>
 #endif
 
@@ -80,7 +83,7 @@ std::wstring to_wide(UINT codepage, std::string_view text, DWORD flags)
     if (text.empty()) {
         return {};
     }
-    if (text.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
+    if (text.size() > static_cast<std::size_t>((std::numeric_limits<int>::max)())) {
         detail::set_error("输入过长，无法转换为 UTF-16");
         return {};
     }
@@ -104,7 +107,7 @@ std::string from_wide(UINT codepage, const std::wstring& wide, DWORD flags)
     if (wide.empty()) {
         return {};
     }
-    if (wide.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
+    if (wide.size() > static_cast<std::size_t>((std::numeric_limits<int>::max)())) {
         detail::set_error("输入过长，无法转换为多字节编码");
         return {};
     }

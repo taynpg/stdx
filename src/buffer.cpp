@@ -36,7 +36,7 @@ void Buffer::remove(std::size_t start, std::size_t count)
     if (start >= data_.size()) {
         return;
     }
-    count = std::min(count, data_.size() - start);
+    count = (std::min)(count, data_.size() - start);
     data_.erase(start, count);
 }
 
@@ -52,7 +52,7 @@ std::size_t Buffer::find(std::string_view pattern, std::size_t start) const
 std::string Buffer::take(std::size_t count)
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    count = std::min(count, data_.size());
+    count = (std::min)(count, data_.size());
     std::string out = data_.substr(0, count);
     data_.erase(0, count);
     return out;

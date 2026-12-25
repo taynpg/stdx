@@ -147,7 +147,7 @@ std::wstring utf8_to_wide(std::string_view s, std::string* err)
     if (s.empty()) {
         return {};
     }
-    if (s.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
+    if (s.size() > static_cast<std::size_t>((std::numeric_limits<int>::max)())) {
         *err = "参数过长，无法转换为 UTF-16";
         return {};
     }
