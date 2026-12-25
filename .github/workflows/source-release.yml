@@ -99,4 +99,4 @@ jobs:
           # 重新打 tag 时，GitHub 可能把旧 Release 转为 draft；确保最终是已发布状态
           $releaseId = gh release view $tag --json databaseId --jq .databaseId --repo $env:GITHUB_REPOSITORY
           gh api "repos/$env:GITHUB_REPOSITORY/releases/$releaseId" -X PATCH -F draft=false | Out-Null
-          gh release view $tag --repo $env:GITHUB_REPOSITORY --json url,assets,body,draft
+          gh release view $tag --repo $env:GITHUB_REPOSITORY --json url,assets,body,isDraft
