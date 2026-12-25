@@ -8,6 +8,7 @@
 #include <clocale>
 #include <iostream>
 #include <limits>
+#include <mutex>
 #include <streambuf>
 #include <string>
 
@@ -23,6 +24,14 @@
 namespace stdx::console {
 
 namespace {
+
+// 保护标准流写入：stdx::console::write / write_error 可能与子进程读取线程并发调用，
+// 统一在此串行化，避免两次 WriteConsoleW / 字节块交错破坏行边界。
+std::mutex& output_mutex()
+{
+    static std::mutex m;
+    return m;
+}
 
 #ifdef STDX_OS_WINDOWS
 
@@ -232,6 +241,7 @@ bool stdout_is_console()
 
 void write(std::string_view text)
 {
+    std::lock_guard<std::mutex> lock(output_mutex());
     std::cout.write(text.data(), static_cast<std::streamsize>(text.size()));
     std::cout.flush();
     if (!std::cout) {
@@ -241,6 +251,7 @@ void write(std::string_view text)
 
 void write_error(std::string_view text)
 {
+    std::lock_guard<std::mutex> lock(output_mutex());
     std::cerr.write(text.data(), static_cast<std::streamsize>(text.size()));
     std::cerr.flush();
     if (!std::cerr) {

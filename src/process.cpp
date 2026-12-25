@@ -7,6 +7,7 @@
 
 #include "stdx/process.h"
 
+#include "stdx/console.h"
 #include "stdx/encoding.h"
 #include "stdx/error.h"
 #include "stdx/platform.h"
@@ -19,7 +20,6 @@
 #include <cstring>
 #include <functional>
 #include <limits>
-#include <mutex>
 #include <string>
 #include <string_view>
 #include <thread>
@@ -68,11 +68,16 @@ struct OutputCallbacks {
     std::function<void()> err_eof;
 };
 
-/// 跨 read 块按 '\n' 拼行，转 UTF-8 后写 sink：
+/// 跨 read 块按 '\n' 拼行，转 UTF-8 后写 stdout/stderr：
 /// 完整行去掉行尾 '\r' 并补 '\n'（空行不丢）；EOF 时残留的不完整行原样输出、不补 '\n'。
+///
+/// 注意：必须经 stdx::console::write / write_error 输出，不能直接用 fwrite(FILE*)：
+/// Windows 下 stdx::console::init() 接管的是 std::cout/std::cerr（走 WriteConsoleW），
+/// 而 fwrite 写的是原始字节，在中文 CP936 控制台上会被按 GBK 解释成乱码；
+/// 两条路径混用还会造成同一行前后编码不一致、换行折行处重复字符。
 class LineEmitter {
 public:
-    LineEmitter(FILE* sink, std::mutex& write_mutex) : sink_(sink), write_mutex_(write_mutex) {}
+    explicit LineEmitter(bool is_error) : is_error_(is_error) {}
 
     void feed(const char* data, std::size_t size)
     {
@@ -85,14 +90,7 @@ public:
             if (!line.empty() && line.back() == '\r') {
                 line.pop_back();
             }
-            const std::string u8line = encoding::auto_to_utf8(line);
-            {
-                std::lock_guard<std::mutex> lock(write_mutex_);
-                if (!u8line.empty()) {
-                    std::fwrite(u8line.data(), 1, u8line.size(), sink_);
-                }
-                std::fwrite("\n", 1, 1, sink_);
-            }
+            emit(encoding::auto_to_utf8(line) + "\n");
         }
         pending_.erase(0, pos);
     }
@@ -103,18 +101,22 @@ public:
             if (pending_.back() == '\r') {
                 pending_.pop_back();
             }
-            const std::string u8line = encoding::auto_to_utf8(pending_);
-            std::lock_guard<std::mutex> lock(write_mutex_);
-            if (!u8line.empty()) {
-                std::fwrite(u8line.data(), 1, u8line.size(), sink_);
-            }
+            emit(encoding::auto_to_utf8(pending_));
         }
         pending_.clear();
     }
 
 private:
-    FILE* sink_;
-    std::mutex& write_mutex_;
+    void emit(const std::string& line)
+    {
+        if (is_error_) {
+            console::write_error(line);
+        } else {
+            console::write(line);
+        }
+    }
+
+    bool is_error_;
     std::string pending_;
 };
 
@@ -910,9 +912,10 @@ int run(const std::string& exe, const std::vector<std::string>& args, const std:
 int run_streaming(const std::string& exe, const std::vector<std::string>& args, const std::string& start_dir,
                   const EnvMap& env, const std::vector<std::string>& append_path)
 {
-    std::mutex write_mutex;
-    LineEmitter out_emitter(stdout, write_mutex);
-    LineEmitter err_emitter(stderr, write_mutex);
+    // 幂等：确保 std::cout/std::cerr 已挂上 Windows UTF-8 控制台适配层
+    console::init();
+    LineEmitter out_emitter(false);
+    LineEmitter err_emitter(true);
 
     OutputCallbacks cb;
     cb.out_chunk = [&](const char* data, std::size_t size) { out_emitter.feed(data, size); };
