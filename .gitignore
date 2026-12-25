@@ -70,3 +70,6 @@ Testing/
 
 # local agent workspace data
 .workbuddy/
+# ---> cmk
+cmk_cache
+cmk_temp
