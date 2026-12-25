@@ -16,6 +16,7 @@
 ```
 include/stdx/  # 公开头文件（含详细注释 = 完整 API 文档，AI 请直接读这里）
   platform.h   # 平台宏 STDX_OS_WINDOWS / STDX_OS_MACOS / STDX_OS_POSIX（header-only）
+  version.h    # 版本信息 stdx::version() 与 STDX_VERSION_* 宏（header-only，当前 0.1.0）
   error.h      # 统一错误状态 get_error / clear_error（thread_local）
   console.h    # 终端 UTF-8 输出适配：接管标准流、ANSI 转义
   encoding.h   # UTF-8 / 本地 ANSI 互转、is_utf8 探测

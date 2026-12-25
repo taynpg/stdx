@@ -17,10 +17,24 @@
 | `stdx/timer.h` | 单任务定时器：`start_once` / `start_interval` / `stop` |
 | `stdx/iner.h` | 二进制资源嵌入运行时（配合 `cmake/stdx_iner.cmake`，把图片/配置等编译进程序） |
 | `stdx/platform.h` | 平台宏（`STDX_OS_WINDOWS` / `STDX_OS_MACOS` / `STDX_OS_POSIX`） |
+| `stdx/version.h` | 版本信息：`stdx::version()` / `STDX_VERSION`（当前 `0.1.0`） |
 
 统一命名空间 `stdx::*`，函数 snake_case。
 
 ## 用法
+
+### 版本信息
+
+```cpp
+#include <stdx/version.h>
+
+stdx::version();          // "0.1.0"（const char*，可隐式转 std::string_view）
+stdx::version_major();    // 0
+stdx::version_minor();    // 1
+stdx::version_patch();    // 0
+stdx::version_id();       // 0x000100
+// 编译期宏：STDX_VERSION / STDX_VERSION_MAJOR / STDX_VERSION_MINOR / STDX_VERSION_PATCH / STDX_VERSION_ID
+```
 
 ### 终端 UTF-8 输出
 

@@ -4,13 +4,27 @@
 #include "stdx/error.h"
 #include "stdx/platform.h"
 #include "stdx/process.h"
+#include "stdx/version.h"
 
 #include <cassert>
 #include <cstdio>
 #include <string>
+#include <string_view>
 
 int main()
 {
+    // version
+    static_assert(stdx::version_major() == 0);
+    static_assert(stdx::version_minor() == 1);
+    static_assert(stdx::version_patch() == 0);
+    static_assert(stdx::version_id() == STDX_VERSION_ID);
+    assert(std::string(stdx::version()) == "0.1.0");
+    assert(std::string_view(stdx::version()) == STDX_VERSION);
+    assert(stdx::version_major() == STDX_VERSION_MAJOR);
+    assert(stdx::version_minor() == STDX_VERSION_MINOR);
+    assert(stdx::version_patch() == STDX_VERSION_PATCH);
+    std::printf("[ok] stdx::version %s\n", stdx::version());
+
     // is_utf8
     assert(stdx::encoding::is_utf8("hello"));
     assert(stdx::encoding::is_utf8("你好世界"));

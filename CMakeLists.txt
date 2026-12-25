@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(stdx LANGUAGES CXX)
+project(stdx VERSION 0.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -29,6 +29,7 @@ set(STDX_HEADERS
     include/stdx/platform.h
     include/stdx/process.h
     include/stdx/string.h
+    include/stdx/version.h
     include/stdx/thread_pool.h
     include/stdx/timer.h
 )
