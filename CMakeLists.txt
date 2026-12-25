@@ -9,6 +9,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # 避免污染宿主工程的编译选项、输出目录与测试列表；本地开发时显式打开即可。
 option(STDX_DEVELOP_CONFIG "use develop config" OFF)
 option(STDX_BUILD_TESTS "build stdx tests" OFF)
+option(STDX_ENABLE_INER "include stdx binary resource embedding CMake helpers" OFF)
 
 if(STDX_DEVELOP_CONFIG)
     message("-- stdx use develop config")
@@ -59,8 +60,11 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU" AND WIN32)
     target_link_libraries(stdx PUBLIC -static-libstdc++)
 endif()
 
-# 二进制资源嵌入（header-only 运行时 + CMake 代码生成器）
-include("${CMAKE_CURRENT_LIST_DIR}/cmake/stdx_iner.cmake")
+# 二进制资源嵌入生成器默认不加载，宿主工程需要时显式开启或单独 include。
+# stdx 自身的资源嵌入测试不受该选项影响。
+if(STDX_ENABLE_INER OR STDX_BUILD_TESTS)
+    include("${CMAKE_CURRENT_LIST_DIR}/cmake/stdx_iner.cmake")
+endif()
 
 if(STDX_BUILD_TESTS)
     enable_testing()

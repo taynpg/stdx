@@ -166,7 +166,7 @@ timer.stop();
 构建期用纯 CMake 生成器把任意文件编成 C++ 字节数组，运行时按虚拟路径读取（或直接用生成的符号，零查找开销）。
 
 ```cmake
-# add_subdirectory(stdx) 已自动包含；也可单独 include 以下文件
+# 使用前显式包含生成器（也可在 add_subdirectory(stdx) 前设置 STDX_ENABLE_INER=ON）
 include("${CMAKE_CURRENT_SOURCE_DIR}/stdx/cmake/stdx_iner.cmake")
 
 add_executable(my_app src/main.cpp)
@@ -194,7 +194,7 @@ if (auto r = stdx::iner::read("images/logo.png")) {
 
 ## 构建
 
-`STDX_DEVELOP_CONFIG` 与 `STDX_BUILD_TESTS` 默认均为 `OFF`（源码嵌入宿主工程时不污染其配置）；本地开发验证时显式打开测试：
+`STDX_DEVELOP_CONFIG`、`STDX_BUILD_TESTS` 与 `STDX_ENABLE_INER` 默认均为 `OFF`（源码嵌入宿主工程时不额外加载开发配置、测试目标与资源嵌入 CMake 函数）；本地开发验证时显式打开测试：
 
 ```bash
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSTDX_BUILD_TESTS=ON
