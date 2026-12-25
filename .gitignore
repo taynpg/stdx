@@ -67,3 +67,6 @@ vcpkg_installed/
 Testing/
 .cache/
 .clice/
+
+# local agent workspace data
+.workbuddy/

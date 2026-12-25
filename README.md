@@ -194,8 +194,10 @@ if (auto r = stdx::iner::read("images/logo.png")) {
 
 ## 构建
 
+`STDX_DEVELOP_CONFIG` 与 `STDX_BUILD_TESTS` 默认均为 `OFF`（源码嵌入宿主工程时不污染其配置）；本地开发验证时显式打开测试：
+
 ```bash
-cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSTDX_BUILD_TESTS=ON
 cmake --build build
 ctest --test-dir build --output-on-failure
 ```

@@ -5,8 +5,10 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+# stdx 通常以源码形式直接嵌入其他工程：默认关闭开发配置与测试目标，
+# 避免污染宿主工程的编译选项、输出目录与测试列表；本地开发时显式打开即可。
 option(STDX_DEVELOP_CONFIG "use develop config" OFF)
-option(STDX_BUILD_TESTS "build stdx tests" ON)
+option(STDX_BUILD_TESTS "build stdx tests" OFF)
 
 if(STDX_DEVELOP_CONFIG)
     message("-- stdx use develop config")

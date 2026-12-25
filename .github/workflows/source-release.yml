@@ -1,5 +1,15 @@
 name: Package source on tag
 
+# 【发布版本前必做 —— 给 AI 助手的发布检查清单】
+# 发布新版本（打 tag 推送）之前，必须同时修改以下三处，且与 tag 一致：
+#   1. include/stdx/version.h 中的 STDX_VERSION_MAJOR / STDX_VERSION_MINOR / STDX_VERSION_PATCH
+#      （STDX_VERSION 字符串与 STDX_VERSION_ID 由这三项自动生成，无需手改）
+#   2. CMakeLists.txt 中 project(stdx VERSION x.y.z LANGUAGES CXX)
+#   3. .github/release-notes/<tag>.md：写明本次发布有哪些变更，流水线会作为
+#      Release 正文发布（缺失会导致发布步骤失败）
+# 本流水线只负责源码归档与发布，不会自动同步版本号；漏改任一处会导致运行时版本、
+# CMake 工程版本与 Release tag 不一致，请在打 tag 前核对均已更新。
+#
 # 触发策略：只在打 tag 时打包该 tag 对应的源码（不构建）。
 # stdx 是纯 C++17 静态库、无三方依赖，对外交付物就是源码本身；
 # 构建与 ctest 在本地验证，CI 不做编译，避免为一次源码归档消耗额外时间。
@@ -69,6 +79,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = "${{ github.ref_name }}"
+          # 发布说明按 tag 名取文件：.github/release-notes/<tag>.md
+          $notes = ".github/release-notes/$tag.md"
+          if (-not (Test-Path $notes)) { throw "缺少发布说明：$notes（请写明本次发布的变更后再打 tag）" }
+
           $assets = @(Get-ChildItem "dist/stdx-$tag-source.tar.gz", "dist/stdx-$tag-source.zip" |
                       ForEach-Object { $_.FullName })
           if ($assets.Count -ne 2) { throw "源码包应为 2 个（tar.gz + zip），实际 $($assets.Count) 个" }
@@ -76,9 +90,10 @@ jobs:
 
           gh release view $tag --repo $env:GITHUB_REPOSITORY 2>$null | Out-Null
           if ($LASTEXITCODE -eq 0) {
-            Write-Host "Release 已存在，覆盖附件"
+            Write-Host "Release 已存在，更新说明并覆盖附件"
+            gh release edit $tag --title "stdx $tag" --notes-file $notes --repo $env:GITHUB_REPOSITORY
             gh release upload $tag $assets --clobber --repo $env:GITHUB_REPOSITORY
           } else {
-            gh release create $tag $assets --title "stdx $tag" --generate-notes --verify-tag --repo $env:GITHUB_REPOSITORY
+            gh release create $tag $assets --title "stdx $tag" --notes-file $notes --verify-tag --repo $env:GITHUB_REPOSITORY
           }
-          gh release view $tag --repo $env:GITHUB_REPOSITORY --json url,assets
+          gh release view $tag --repo $env:GITHUB_REPOSITORY --json url,assets,body
