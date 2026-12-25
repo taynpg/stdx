@@ -12,6 +12,7 @@
 | `stdx/process.h` | 子进程执行：捕获输出 / 直通 / 按行流式转发（系统 API 实现） |
 | `stdx/error.h` | 统一错误状态：`get_error()` / `clear_error()`（UTF-8，thread_local） |
 | `stdx/string.h` | 常用字符串操作：split / join / trim / 大小写 / 替换 / UTF-8 码点切片 |
+| `stdx/path.h` | 路径工具：`get_exe_path` / `get_home` / `get_name` / `get_parent_dir` / `join` / `normalize` / `to_native_path` |
 | `stdx/thread_pool.h` | 固定大小线程池：`enqueue` / `shutdown` |
 | `stdx/timer.h` | 单任务定时器：`start_once` / `start_interval` / `stop` |
 | `stdx/iner.h` | 二进制资源嵌入运行时（配合 `cmake/stdx_iner.cmake`，把图片/配置等编译进程序） |
@@ -102,6 +103,27 @@ stdx::str::utf8_reverse("a你😀b");          // "b😀你a"
 ```
 
 参数非法（如空分隔符）时写入 `stdx::get_error()`，成功时自动清空。
+
+### 路径工具
+
+路径统一为 UTF-8、以 `/` 分隔；Windows 输入兼容 `\`，`to_native_path()` 输出原生分隔符（仍为 UTF-8）。
+`normalize()` 只做词法规范化，不访问文件系统、不解析符号链接。
+
+```cpp
+#include <stdx/path.h>
+
+stdx::path::get_exe_path();                        // 当前可执行文件绝对路径
+stdx::path::get_home();                            // 用户主目录（无末尾分隔符）
+stdx::path::current_dir();                         // 当前工作目录
+
+stdx::path::get_name("C:/a/b.txt");                // "b.txt"
+stdx::path::get_parent_dir("C:/a/b.txt");          // "C:/a"
+stdx::path::join("a", "b", "c.txt");               // "a/b/c.txt"
+stdx::path::normalize("a/b/.././c//d/");           // "a/c/d"
+stdx::path::to_native_path("a/b/c.txt");           // Windows: "a\\b\\c.txt"
+```
+
+`join()` 遇到绝对路径的第二段会直接返回该绝对路径；失败（如无法获取主目录）返回空串并写入 `stdx::get_error()`。
 
 ### 线程池与定时器
 

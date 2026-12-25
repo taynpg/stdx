@@ -22,6 +22,7 @@ include/stdx/  # 公开头文件（含详细注释 = 完整 API 文档，AI 请�
   buffer.h     # 线程安全字节缓冲区：append / find / take（切帧）
   process.h    # 子进程执行：capture / run / run_streaming
   string.h     # 常用字符串操作（stdx::str）：split / join / trim / 大小写 / UTF-8 码点操作
+  path.h       # 路径工具（stdx::path）：UTF-8 + '/' 统一表示，get_exe_path / get_home / join / normalize / to_native_path
   thread_pool.h # 固定大小线程池（stdx::ThreadPool）：enqueue / shutdown
   timer.h      # 单任务定时器（stdx::Timer）：start_once / start_interval / stop
   iner.h       # 二进制资源嵌入运行时（stdx::iner），配合 cmake/stdx_iner.cmake
