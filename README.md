@@ -12,6 +12,8 @@
 | `stdx/process.h` | 子进程执行：捕获输出 / 直通 / 按行流式转发（系统 API 实现） |
 | `stdx/error.h` | 统一错误状态：`get_error()` / `clear_error()`（UTF-8，thread_local） |
 | `stdx/string.h` | 常用字符串操作：split / join / trim / 大小写 / 替换 / UTF-8 码点切片 |
+| `stdx/thread_pool.h` | 固定大小线程池：`enqueue` / `shutdown` |
+| `stdx/timer.h` | 单任务定时器：`start_once` / `start_interval` / `stop` |
 | `stdx/iner.h` | 二进制资源嵌入运行时（配合 `cmake/stdx_iner.cmake`，把图片/配置等编译进程序） |
 | `stdx/platform.h` | 平台宏（`STDX_OS_WINDOWS` / `STDX_OS_MACOS` / `STDX_OS_POSIX`） |
 
@@ -100,6 +102,28 @@ stdx::str::utf8_reverse("a你😀b");          // "b😀你a"
 ```
 
 参数非法（如空分隔符）时写入 `stdx::get_error()`，成功时自动清空。
+
+### 线程池与定时器
+
+```cpp
+#include <stdx/thread_pool.h>
+#include <stdx/timer.h>
+
+stdx::ThreadPool pool(4);
+auto result = pool.enqueue([](int a, int b) { return a + b; }, 1, 2);
+int sum = result.get();          // 任务异常保存在 future 中
+pool.shutdown();                 // 析构时也会自动调用，等待已入队任务完成
+
+stdx::Timer timer([] { /* 定时回调 */ });
+timer.start_once(std::chrono::milliseconds(100));     // 100ms 后执行一次
+timer.start_interval(std::chrono::milliseconds(500)); // 每 500ms 重复执行
+timer.stop();
+```
+
+`shutdown()` 后继续 `enqueue()` 会得到携带异常的就绪 future，并写入 `stdx::get_error()`。
+定时器的 `start_once` / `start_interval` / `stop` 失败时返回 `false`（或空回调）并写入
+`stdx::get_error()`；回调自身抛出的异常不会终止进程，可用 `timer.get_error()` 读取。
+回调内不要调用同一 `Timer` 的 `start_*` / `stop()`，也不要在线程池任务内调用 `shutdown()`。
 
 ### 嵌入二进制资源（`stdx::iner`）
 

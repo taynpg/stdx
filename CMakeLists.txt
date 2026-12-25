@@ -28,6 +28,8 @@ set(STDX_HEADERS
     include/stdx/platform.h
     include/stdx/process.h
     include/stdx/string.h
+    include/stdx/thread_pool.h
+    include/stdx/timer.h
 )
 set(STDX_SOURCES
     ${STDX_HEADERS}
@@ -37,6 +39,8 @@ set(STDX_SOURCES
     src/error.cpp
     src/process.cpp
     src/string.cpp
+    src/thread_pool.cpp
+    src/timer.cpp
     src/win_error.hpp
 )
 
@@ -71,6 +75,14 @@ if(STDX_BUILD_TESTS)
         target_compile_options(test_string PRIVATE -UNDEBUG)
     endif()
     add_test(NAME test_string COMMAND test_string)
+
+    add_executable(test_concurrency tests/test_concurrency.cpp)
+    target_link_libraries(test_concurrency PRIVATE stdx)
+    if(NOT MSVC)
+        # Release 下默认定义 NDEBUG 会关掉 assert，这里手动取消
+        target_compile_options(test_concurrency PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME test_concurrency COMMAND test_concurrency)
 
     add_executable(test_iner tests/test_iner.cpp)
     stdx_embed_resources(test_iner
