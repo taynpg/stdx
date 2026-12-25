@@ -1,0 +1,49 @@
+name: Package source on tag
+
+on:
+  push:
+    tags:
+      - '*'
+
+permissions:
+  contents: write
+
+jobs:
+  source-package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout tagged source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 1
+
+      - name: Package source (no build)
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          NAME="stdx-${TAG}-source"
+          git archive --format=tar.gz --output="dist/${NAME}.tar.gz" --prefix="${NAME}/" HEAD
+          git archive --format=zip   --output="dist/${NAME}.zip"      --prefix="${NAME}/" HEAD
+          ls -lh dist
+
+      - name: Upload source archives as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: stdx-${{ github.ref_name }}-source
+          path: dist/*
+          if-no-files-found: error
+
+      - name: Publish source archives to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* --title "$TAG" --generate-notes
+          fi
